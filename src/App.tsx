@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import InsertPagesModal from "./components/InsertPagesModal";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
@@ -6,10 +6,6 @@ import ThumbnailGrid from "./components/ThumbnailGrid";
 import Toolbar from "./components/Toolbar";
 import { renderPdfThumbnail } from "./lib/pdf";
 import { usePdfStore } from "./store/usePdfStore";
-
-interface FileWithPath extends File {
-  path?: string;
-}
 
 export default function App() {
   const {
@@ -40,6 +36,7 @@ export default function App() {
 
   const [showInsertModal, setShowInsertModal] = useState(false);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const dragDepthRef = useRef(0);
 
   const handleOpen = async () => {
     const result = await window.pdfDesktop.openPdf();
@@ -90,29 +87,77 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    const onDragOver = (event: DragEvent) => {
+    const isFileDrag = (event: DragEvent) =>
+      Array.from(event.dataTransfer?.types ?? []).includes("Files");
+
+    const resetDragState = () => {
+      dragDepthRef.current = 0;
+      setDraggingFile(false);
+    };
+
+    const onDragEnter = (event: DragEvent) => {
+      if (!isFileDrag(event)) {
+        return;
+      }
+
       event.preventDefault();
+      dragDepthRef.current += 1;
       setDraggingFile(true);
     };
 
-    const onDrop = (event: DragEvent) => {
+    const onDragOver = (event: DragEvent) => {
+      if (!isFileDrag(event)) {
+        return;
+      }
+
       event.preventDefault();
-      setDraggingFile(false);
-      const file = event.dataTransfer?.files?.[0] as FileWithPath | undefined;
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = "copy";
+      }
+      setDraggingFile(true);
+    };
+
+    const onDrop = async (event: DragEvent) => {
+      if (!isFileDrag(event)) {
+        return;
+      }
+
+      event.preventDefault();
+      resetDragState();
+      const file = event.dataTransfer?.files?.[0];
       if (!file || !file.name.toLowerCase().endsWith(".pdf")) {
         return;
       }
 
-      void file.arrayBuffer().then((buffer) =>
-        openDocument({
-          fileName: file.name,
-          filePath: file.path,
-          bytes: new Uint8Array(buffer),
-        }),
-      );
+      const filePath = window.pdfDesktop.getPathForFile(file);
+      if (!filePath) {
+        return;
+      }
+
+      const droppedFile = await window.pdfDesktop.readPdf(filePath);
+      await openDocument({
+        fileName: droppedFile.fileName,
+        filePath: droppedFile.filePath,
+        bytes: droppedFile.buffer,
+      });
     };
 
-    const onDragLeave = () => setDraggingFile(false);
+    const onDragLeave = (event: DragEvent) => {
+      if (!isFileDrag(event)) {
+        return;
+      }
+
+      event.preventDefault();
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) {
+        setDraggingFile(false);
+      }
+    };
+
+    const onDragEnd = () => {
+      resetDragState();
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         (event.metaKey || event.ctrlKey) &&
@@ -140,15 +185,19 @@ export default function App() {
       }
     };
 
+    window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("drop", onDrop);
     window.addEventListener("dragleave", onDragLeave);
+    window.addEventListener("dragend", onDragEnd);
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("drop", onDrop);
       window.removeEventListener("dragleave", onDragLeave);
+      window.removeEventListener("dragend", onDragEnd);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [

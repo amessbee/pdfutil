@@ -313,6 +313,10 @@ button {
   animation: fadeIn 180ms ease;
 }
 
+.drop-overlay {
+  pointer-events: none;
+}
+
 .drop-card,
 .modal-card,
 .preview-card {

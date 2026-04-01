@@ -9,6 +9,7 @@ interface DesktopPdfFile {
 interface Window {
     pdfDesktop: {
         openPdf: () => Promise<DesktopPdfFile | null>;
+        getPathForFile: (file: File) => string;
         readPdf: (filePath: string) => Promise<DesktopPdfFile>;
         savePdf: (suggestedName: string, bytes: Uint8Array) => Promise<string | null>;
     };
