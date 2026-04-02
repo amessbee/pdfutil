@@ -2,6 +2,13 @@
 
 PDF Util is a desktop PDF page management app built with Electron, React, and TypeScript. It is designed as a lightweight Acrobat-style workspace focused on page-level manipulation: reordering, extracting, deleting, inserting ranges from another PDF, rotating pages, previewing pages, and exporting a rebuilt PDF.
 
+## Documentation
+
+- User guide: [docs/USER_GUIDE.md](./docs/USER_GUIDE.md)
+- Architecture and diagrams: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
+- Developer guide: [docs/DEVELOPER_GUIDE.md](./docs/DEVELOPER_GUIDE.md)
+- Troubleshooting: [docs/TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md)
+
 ## Why this stack
 
 Electron + React + TypeScript was chosen over PyQt because the UI requirement is closer to a design-heavy desktop workspace with animated interactions, drag-and-drop, theme switching, and a thumbnail grid that benefits from React's component model and mature frontend tooling. Native dialogs and file access still come from Electron, while PDF rendering and editing are handled in the renderer layer.
@@ -23,6 +30,8 @@ The app is split into three clean layers:
 - `src/store/`: application state, selections, history, undo/redo, and orchestration of page actions
 - `src/lib/`: PDF domain operations such as loading metadata, rendering thumbnails, page deletion, insertion, rotation, and output generation
 - `src/components/`: UI-only React components for the toolbar, sidebar, status bar, thumbnail canvas, and insert dialog
+
+For sequence diagrams, runtime boundaries, and module responsibilities, see [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ## Features
 

@@ -5,6 +5,8 @@ import type { InsertPageRange, PdfDocumentModel, PdfMetadata, PdfPageModel } fro
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
+// Cache parsed PDF.js documents by byte buffer so repeated thumbnail and preview
+// renders do not create a fresh PDF.js document for every visible page.
 const pdfDocumentCache = new WeakMap<Uint8Array, Promise<pdfjsLib.PDFDocumentProxy>>();
 
 const getPdfJsDocument = (bytes: Uint8Array) => {
@@ -50,6 +52,8 @@ const readMetadata = async (pdfDoc: PDFDocument): Promise<PdfMetadata> => ({
 export const loadPdfModel = async (fileName: string, filePath: string, bytes: Uint8Array): Promise<PdfDocumentModel> => {
     const pdfDoc = await PDFDocument.load(bytes);
     const metadata = await readMetadata(pdfDoc);
+    // originalIndex points back to the source page used for rendering/export.
+    // The current array order is the working order shown in the UI.
     const pages = pdfDoc.getPages().map((page, index) => ({
         id: crypto.randomUUID(),
         originalIndex: index,
@@ -86,6 +90,8 @@ export const renderPdfThumbnail = async (
     canvas.height = viewport.height;
     await page.render({ canvasContext: context, canvas, viewport }).promise;
     const image = canvas.toDataURL('image/png');
+    // Clearing the canvas helps the browser reclaim memory after large preview
+    // renders instead of holding onto oversized backing buffers.
     canvas.width = 0;
     canvas.height = 0;
     return image;
@@ -129,6 +135,8 @@ export const buildOutputPdf = async (sourceBytes: Uint8Array, pages: PdfPageMode
     const source = await PDFDocument.load(sourceBytes);
     const target = await PDFDocument.create();
 
+    // The exported PDF is rebuilt from scratch from the working model so page
+    // order and rotation remain deterministic regardless of the source file.
     for (const page of pages) {
         const [copied] = await target.copyPages(source, [page.originalIndex]);
         copied.setRotation(degrees(page.rotation));

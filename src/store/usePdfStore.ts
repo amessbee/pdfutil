@@ -45,6 +45,9 @@ interface PdfStore {
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.75;
 
+// History snapshots are intentionally stored as full page arrays. The app is
+// page-centric, so simple snapshot-based undo/redo is easier to reason about
+// than maintaining inverse operations for reorder, rotate, delete, and insert.
 const serializeHistory = (pages: PdfPageModel[]): HistoryEntry => ({
     pages: pages.map((page) => ({ ...page }))
 });
@@ -69,6 +72,8 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
     setDraggingFile: (value) => set({ isDraggingFile: value }),
     setTheme: (theme) => set({ theme }),
 
+    // Opening a document resets transient editing state so the new file starts
+    // with a clean selection and history timeline.
     openDocument: async ({ fileName, filePath, bytes }) => {
         set({ status: { kind: 'loading', message: 'Loading PDF document...' } });
 
@@ -87,6 +92,8 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
         }
     },
 
+    // Selection supports single select, additive select, and shift-range select
+    // because the thumbnail grid is the main editing surface.
     selectPage: (pageId, options) => {
         const { document, anchorPageId, selectedPageIds } = get();
         if (!document) {
@@ -119,6 +126,8 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
     clearSelection: () => set({ selectedPageIds: [], anchorPageId: null }),
     setZoom: (zoom) => set({ zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)) }),
 
+    // Reordering only changes the working page model. The actual PDF bytes are
+    // rebuilt later during save/export from the current page order and rotation.
     reorderSelectedPages: (activeId, overId) => {
         const { document } = get();
         if (!document || activeId === overId) {
@@ -174,6 +183,8 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
         }));
     },
 
+    // Insert imports a range from another PDF, rebuilds the combined document,
+    // and then normalizes page indices so later export operations stay correct.
     insertFromPdf: async ({ fileName, filePath, bytes, rangeText, position }) => {
         const { document } = get();
         if (!document) {

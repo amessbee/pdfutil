@@ -1,5 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+// Expose a minimal bridge so the renderer can request desktop capabilities
+// without gaining direct access to Electron or Node.js primitives.
 contextBridge.exposeInMainWorld('pdfDesktop', {
     openPdf: () => ipcRenderer.invoke('dialog:open-pdf'),
     getPathForFile: (file: File) => webUtils.getPathForFile(file),

@@ -83,7 +83,7 @@ function LazyThumb({
     }
 
     let cancelled = false;
-    void renderPdfThumbnail(bytes, pageNumber, zoom * 0.35).then((dataUrl) => {
+    void renderPdfThumbnail(bytes, page.originalIndex + 1, zoom * 0.35).then((dataUrl) => {
       if (!cancelled) {
         setSrc(dataUrl);
       }
@@ -92,7 +92,7 @@ function LazyThumb({
     return () => {
       cancelled = true;
     };
-  }, [bytes, pageNumber, visible, zoom]);
+  }, [bytes, page.originalIndex, visible, zoom]);
 
   const style = {
     transform: CSS.Transform.toString(transform),

@@ -8,6 +8,8 @@ const __dirname = path.dirname(__filename);
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
+// Surface renderer failures in a user-visible dialog because a desktop app needs
+// a clearer failure mode than silent terminal-only logging.
 const reportWindowFailure = (window: BrowserWindow, title: string, detail: string) => {
     dialog.showMessageBox(window, {
         type: 'error',
@@ -27,6 +29,8 @@ const createWindow = async () => {
         titleBarStyle: 'hiddenInset',
         backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1117' : '#f5f7fb',
         webPreferences: {
+            // Keep Node.js out of the renderer and expose only the narrow bridge
+            // defined in preload so file access stays explicitly mediated.
             preload: path.join(__dirname, 'preload.cjs'),
             contextIsolation: true,
             nodeIntegration: false
@@ -69,6 +73,8 @@ const createWindow = async () => {
 };
 
 app.whenReady().then(() => {
+    // IPC stays intentionally small: open, save, and explicit file reads cover
+    // the renderer's current desktop needs without exposing broad filesystem APIs.
     ipcMain.handle('dialog:open-pdf', async () => {
         const result = await dialog.showOpenDialog({
             title: 'Open PDF',
