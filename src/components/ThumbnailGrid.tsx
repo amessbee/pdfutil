@@ -119,7 +119,11 @@ function LazyThumb({
         style={{ aspectRatio: `${page.width} / ${page.height}` }}
       >
         {src ? (
-          <img src={src} alt={`Page ${pageNumber}`} />
+              <img
+                src={src}
+                alt={`Page ${pageNumber}`}
+                style={{ transform: `rotate(${page.rotation}deg)` }}
+              />
         ) : (
           <div className="thumbnail-skeleton" />
         )}
@@ -144,6 +148,7 @@ export default function ThumbnailGrid({
     () => new Set(selectedPageIds),
     [selectedPageIds],
   );
+  const cardWidth = Math.round(180 * zoom);
 
   const handleDragEnd = (event: DragEndEvent) => {
     if (!event.over || event.active.id === event.over.id) {
@@ -163,7 +168,12 @@ export default function ThumbnailGrid({
         items={pages.map((page) => page.id)}
         strategy={rectSortingStrategy}
       >
-        <div className="thumbnail-grid">
+        <div
+          className="thumbnail-grid"
+          style={{
+            gridTemplateColumns: `repeat(auto-fill, minmax(${cardWidth}px, 1fr))`,
+          }}
+        >
           {pages.map((page, index) => (
             <LazyThumb
               key={page.id}

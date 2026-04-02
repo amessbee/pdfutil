@@ -38,6 +38,9 @@ export default function App() {
   const [showInsertModal, setShowInsertModal] = useState(false);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const dragDepthRef = useRef(0);
+  const previewPage = pdfDocument?.pages.find(
+    (candidate) => candidate.id === fullPreviewPageId,
+  );
 
   const handleOpen = async () => {
     try {
@@ -286,15 +289,12 @@ export default function App() {
   ]);
 
   useEffect(() => {
-    const page = pdfDocument?.pages.find(
-      (candidate) => candidate.id === fullPreviewPageId,
-    );
-    const pageIndex = page
+    const pageIndex = previewPage
       ? (pdfDocument?.pages.findIndex(
-          (candidate) => candidate.id === page.id,
+          (candidate) => candidate.id === previewPage.id,
         ) ?? -1)
       : -1;
-    if (!pdfDocument || !page || pageIndex < 0) {
+    if (!pdfDocument || !previewPage || pageIndex < 0) {
       setPreviewSrc(null);
       return;
     }
@@ -311,7 +311,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [pdfDocument, fullPreviewPageId]);
+  }, [pdfDocument, previewPage]);
 
   const content = useMemo(() => {
     if (!pdfDocument) {
@@ -417,6 +417,7 @@ export default function App() {
               src={previewSrc}
               alt="Full page preview"
               className="preview-image"
+              style={{ transform: `rotate(${previewPage?.rotation ?? 0}deg)` }}
             />
           </div>
         </div>
