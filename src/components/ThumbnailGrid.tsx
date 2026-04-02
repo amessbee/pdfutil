@@ -83,11 +83,13 @@ function LazyThumb({
     }
 
     let cancelled = false;
-    void renderPdfThumbnail(bytes, page.originalIndex + 1, zoom * 0.35).then((dataUrl) => {
-      if (!cancelled) {
-        setSrc(dataUrl);
-      }
-    });
+    void renderPdfThumbnail(bytes, page.originalIndex + 1, zoom * 0.35).then(
+      (dataUrl) => {
+        if (!cancelled) {
+          setSrc(dataUrl);
+        }
+      },
+    );
 
     return () => {
       cancelled = true;

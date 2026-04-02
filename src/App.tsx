@@ -295,13 +295,15 @@ export default function App() {
     }
 
     let cancelled = false;
-    void renderPdfThumbnail(pdfDocument.bytes, previewPage.originalIndex + 1, 1.2).then(
-      (value) => {
-        if (!cancelled) {
-          setPreviewSrc(value);
-        }
-      },
-    );
+    void renderPdfThumbnail(
+      pdfDocument.bytes,
+      previewPage.originalIndex + 1,
+      1.2,
+    ).then((value) => {
+      if (!cancelled) {
+        setPreviewSrc(value);
+      }
+    });
 
     return () => {
       cancelled = true;
