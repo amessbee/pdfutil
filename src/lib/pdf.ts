@@ -5,6 +5,18 @@ import type { InsertPageRange, PdfDocumentModel, PdfMetadata, PdfPageModel } fro
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
 
+const pdfDocumentCache = new WeakMap<Uint8Array, Promise<pdfjsLib.PDFDocumentProxy>>();
+
+const getPdfJsDocument = (bytes: Uint8Array) => {
+    let cached = pdfDocumentCache.get(bytes);
+    if (!cached) {
+        cached = pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+        pdfDocumentCache.set(bytes, cached);
+    }
+
+    return cached;
+};
+
 export const parsePageRange = (value: string, maxPages: number): InsertPageRange | null => {
     const trimmed = value.trim();
     if (!trimmed) {
@@ -60,8 +72,7 @@ export const renderPdfThumbnail = async (
     pageNumber: number,
     scale: number
 ): Promise<string> => {
-    const loadingTask = pdfjsLib.getDocument({ data: bytes.slice() });
-    const pdf = await loadingTask.promise;
+    const pdf = await getPdfJsDocument(bytes);
     const page = await pdf.getPage(pageNumber);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement('canvas');
@@ -74,7 +85,10 @@ export const renderPdfThumbnail = async (
     canvas.width = viewport.width;
     canvas.height = viewport.height;
     await page.render({ canvasContext: context, canvas, viewport }).promise;
-    return canvas.toDataURL('image/png');
+    const image = canvas.toDataURL('image/png');
+    canvas.width = 0;
+    canvas.height = 0;
+    return image;
 };
 
 export const reorderPages = (pages: PdfPageModel[], activeId: string, overId: string) => {

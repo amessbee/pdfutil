@@ -8,6 +8,16 @@ const __dirname = path.dirname(__filename);
 
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
+const reportWindowFailure = (window: BrowserWindow, title: string, detail: string) => {
+    dialog.showMessageBox(window, {
+        type: 'error',
+        title,
+        message: title,
+        detail,
+        buttons: ['OK']
+    }).catch(() => undefined);
+};
+
 const createWindow = async () => {
     const window = new BrowserWindow({
         width: 1520,
@@ -28,9 +38,30 @@ const createWindow = async () => {
         window.focus();
     });
 
+    window.on('unresponsive', () => {
+        reportWindowFailure(
+            window,
+            'Renderer became unresponsive',
+            'The PDF workspace stopped responding. This is usually caused by an expensive render or a large document operation. Close and reopen the file if the UI does not recover.'
+        );
+    });
+
+    window.webContents.on('render-process-gone', (_event, details) => {
+        reportWindowFailure(
+            window,
+            'Renderer process failed',
+            `Reason: ${details.reason}${details.exitCode ? `\nExit code: ${details.exitCode}` : ''}`
+        );
+    });
+
+    window.webContents.on('console-message', (_event, level, message, line, sourceId) => {
+        if (level >= 2 && !sourceId.startsWith('devtools://')) {
+            console.error(`[renderer:${line}] ${message} (${sourceId})`);
+        }
+    });
+
     if (isDev) {
         await window.loadURL(process.env.VITE_DEV_SERVER_URL!);
-        window.webContents.openDevTools({ mode: 'detach' });
         return;
     }
 
@@ -89,6 +120,14 @@ app.whenReady().then(() => {
             void createWindow();
         }
     });
+});
+
+process.on('uncaughtException', (error) => {
+    console.error('Main process uncaught exception:', error);
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('Main process unhandled rejection:', reason);
 });
 
 app.on('window-all-closed', () => {

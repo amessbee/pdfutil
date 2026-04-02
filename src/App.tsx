@@ -31,6 +31,7 @@ export default function App() {
     saveCurrentPdf,
     undo,
     redo,
+    setStatus,
     showPreview,
   } = usePdfStore();
 
@@ -39,15 +40,25 @@ export default function App() {
   const dragDepthRef = useRef(0);
 
   const handleOpen = async () => {
-    const result = await window.pdfDesktop.openPdf();
-    if (!result) {
-      return;
+    try {
+      const result = await window.pdfDesktop.openPdf();
+      if (!result) {
+        return;
+      }
+      await openDocument({
+        fileName: result.fileName,
+        filePath: result.filePath,
+        bytes: result.buffer,
+      });
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to open the selected PDF.",
+      });
     }
-    await openDocument({
-      fileName: result.fileName,
-      filePath: result.filePath,
-      bytes: result.buffer,
-    });
   };
 
   const handleSave = async () => {
@@ -55,15 +66,25 @@ export default function App() {
       return;
     }
 
-    const bytes = await saveCurrentPdf();
-    if (!bytes) {
-      return;
-    }
+    try {
+      const bytes = await saveCurrentPdf();
+      if (!bytes) {
+        return;
+      }
 
-    await window.pdfDesktop.savePdf(
-      pdfDocument.fileName.replace(/\.pdf$/i, "") + "-edited.pdf",
-      bytes,
-    );
+      await window.pdfDesktop.savePdf(
+        pdfDocument.fileName.replace(/\.pdf$/i, "") + "-edited.pdf",
+        bytes,
+      );
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to save the modified PDF.",
+      });
+    }
   };
 
   const handleExtract = async () => {
@@ -71,20 +92,63 @@ export default function App() {
       return;
     }
 
-    const bytes = await exportSelection();
-    if (!bytes) {
-      return;
-    }
+    try {
+      const bytes = await exportSelection();
+      if (!bytes) {
+        return;
+      }
 
-    await window.pdfDesktop.savePdf(
-      pdfDocument.fileName.replace(/\.pdf$/i, "") + "-extracted.pdf",
-      bytes,
-    );
+      await window.pdfDesktop.savePdf(
+        pdfDocument.fileName.replace(/\.pdf$/i, "") + "-extracted.pdf",
+        bytes,
+      );
+    } catch (error) {
+      setStatus({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to extract the selected pages.",
+      });
+    }
   };
 
   useEffect(() => {
     window.document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      event.preventDefault();
+      const message =
+        event.reason instanceof Error
+          ? event.reason.message
+          : String(event.reason ?? "Unexpected async error");
+      setStatus({ kind: "error", message });
+      console.error("Unhandled promise rejection:", event.reason);
+    };
+
+    const handleGlobalError = (event: ErrorEvent) => {
+      const message =
+        event.error instanceof Error ? event.error.message : event.message;
+      setStatus({
+        kind: "error",
+        message: message || "Unexpected renderer error",
+      });
+      console.error("Unhandled renderer error:", event.error ?? event.message);
+    };
+
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
+    window.addEventListener("error", handleGlobalError);
+
+    return () => {
+      window.removeEventListener(
+        "unhandledrejection",
+        handleUnhandledRejection,
+      );
+      window.removeEventListener("error", handleGlobalError);
+    };
+  }, [setStatus]);
 
   useEffect(() => {
     const isFileDrag = (event: DragEvent) =>
@@ -134,12 +198,22 @@ export default function App() {
         return;
       }
 
-      const droppedFile = await window.pdfDesktop.readPdf(filePath);
-      await openDocument({
-        fileName: droppedFile.fileName,
-        filePath: droppedFile.filePath,
-        bytes: droppedFile.buffer,
-      });
+      try {
+        const droppedFile = await window.pdfDesktop.readPdf(filePath);
+        await openDocument({
+          fileName: droppedFile.fileName,
+          filePath: droppedFile.filePath,
+          bytes: droppedFile.buffer,
+        });
+      } catch (error) {
+        setStatus({
+          kind: "error",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Failed to open the dropped PDF.",
+        });
+      }
     };
 
     const onDragLeave = (event: DragEvent) => {
@@ -207,8 +281,8 @@ export default function App() {
     redo,
     saveCurrentPdf,
     setDraggingFile,
+    setStatus,
     undo,
-    pdfDocument,
   ]);
 
   useEffect(() => {
