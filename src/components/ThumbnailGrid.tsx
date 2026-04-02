@@ -119,11 +119,11 @@ function LazyThumb({
         style={{ aspectRatio: `${page.width} / ${page.height}` }}
       >
         {src ? (
-              <img
-                src={src}
-                alt={`Page ${pageNumber}`}
-                style={{ transform: `rotate(${page.rotation}deg)` }}
-              />
+          <img
+            src={src}
+            alt={`Page ${pageNumber}`}
+            style={{ transform: `rotate(${page.rotation}deg)` }}
+          />
         ) : (
           <div className="thumbnail-skeleton" />
         )}
