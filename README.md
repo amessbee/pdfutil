@@ -37,12 +37,14 @@ For sequence diagrams, runtime boundaries, and module responsibilities, see [doc
 
 - Open PDF from native file picker
 - Drag and drop a PDF into the window
+- If a PDF is already open, dropping another PDF lets you replace the current document or add the dropped PDF to the beginning or end
 - Thumbnail grid with lazy-loaded previews
 - Multi-selection with `Cmd/Ctrl` and `Shift`
 - Drag-and-drop page reordering
 - Delete selected pages
 - Extract selected pages into a new PDF
 - Rotate selected pages left or right
+- Add every page from another PDF to the beginning or end of the current document
 - Insert a single page or page range from another PDF at the beginning, end, or a specific position
 - Undo and redo page operations
 - Save the rebuilt PDF as a new file

@@ -9,7 +9,8 @@ interface OpenFilePayload {
 }
 
 interface InsertPayload extends OpenFilePayload {
-    rangeText: string;
+    pageMode: 'all' | 'range';
+    rangeText?: string;
     position: number;
 }
 
@@ -185,15 +186,17 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
 
     // Insert imports a range from another PDF, rebuilds the combined document,
     // and then normalizes page indices so later export operations stay correct.
-    insertFromPdf: async ({ fileName, filePath, bytes, rangeText, position }) => {
+    insertFromPdf: async ({ fileName, filePath, bytes, pageMode, rangeText, position }) => {
         const { document } = get();
         if (!document) {
             return;
         }
 
         const insertModel = await loadPdfModel(fileName, filePath, bytes);
-        const range = parsePageRange(rangeText, insertModel.pages.length);
-        if (!range) {
+        const range = pageMode === 'all'
+            ? { start: 1, end: insertModel.pages.length }
+            : parsePageRange(rangeText ?? '', insertModel.pages.length);
+        if (!range || insertModel.pages.length === 0) {
             set({ status: errorStatus('The page range is invalid.') });
             return;
         }
@@ -211,7 +214,11 @@ export const usePdfStore = create<PdfStore>((set, get) => ({
                     metadata: next.metadata as PdfMetadata,
                     pages: next.pages
                 },
-                status: successStatus(`Inserted pages ${range.start}-${range.end} from ${fileName}.`)
+                status: successStatus(
+                    pageMode === 'all'
+                        ? `Added all ${insertModel.pages.length} pages from ${fileName}.`
+                        : `Inserted pages ${range.start}-${range.end} from ${fileName}.`
+                )
             }));
         } catch (error) {
             set({ status: errorStatus(error instanceof Error ? error.message : 'Failed to insert pages.') });

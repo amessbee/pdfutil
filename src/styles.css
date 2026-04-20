@@ -375,9 +375,18 @@ button {
 }
 
 .modal-card label,
+.modal-note,
 .position-selector {
   display: grid;
   gap: 10px;
+}
+
+.modal-note {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--bg-panel);
+  color: var(--muted);
 }
 
 .modal-card input[type='number'],
@@ -406,6 +415,16 @@ button {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
+}
+
+.drop-import-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.drop-import-actions button {
+  width: 100%;
 }
 
 .status-bar {
@@ -452,5 +471,9 @@ button {
 
   .sidebar {
     order: 2;
+  }
+
+  .drop-import-actions {
+    grid-template-columns: 1fr;
   }
 }

@@ -15,6 +15,7 @@ interface ToolbarProps {
   onRotateLeft: () => void;
   onRotateRight: () => void;
   onToggleTheme: () => void;
+  onShowAddPdf: () => void;
   onShowInsert: () => void;
 }
 
@@ -39,6 +40,7 @@ export default function Toolbar(props: ToolbarProps) {
       <div className="toolbar-group">
         {action("Open PDF", props.onOpen, false, true)}
         {action("Save As", props.onSave, !props.hasDocument)}
+        {action("Add PDF", props.onShowAddPdf, !props.hasDocument)}
         {action("Insert Pages", props.onShowInsert, !props.hasDocument)}
       </div>
       <div className="toolbar-group">

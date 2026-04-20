@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import DropImportModal from "./components/DropImportModal";
 import InsertPagesModal from "./components/InsertPagesModal";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
@@ -6,6 +7,14 @@ import ThumbnailGrid from "./components/ThumbnailGrid";
 import Toolbar from "./components/Toolbar";
 import { renderPdfThumbnail } from "./lib/pdf";
 import { usePdfStore } from "./store/usePdfStore";
+
+type InsertModalMode = "all" | "range";
+
+interface DroppedPdfPayload {
+  fileName: string;
+  filePath: string;
+  bytes: Uint8Array;
+}
 
 export default function App() {
   const {
@@ -36,6 +45,9 @@ export default function App() {
   } = usePdfStore();
 
   const [showInsertModal, setShowInsertModal] = useState(false);
+  const [insertModalMode, setInsertModalMode] =
+    useState<InsertModalMode>("range");
+  const [droppedPdf, setDroppedPdf] = useState<DroppedPdfPayload | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
   const dragDepthRef = useRef(0);
   const previewPage = pdfDocument?.pages.find(
@@ -114,6 +126,32 @@ export default function App() {
             : "Failed to extract the selected pages.",
       });
     }
+  };
+
+  const handleDropReplace = async (file: DroppedPdfPayload) => {
+    await openDocument({
+      fileName: file.fileName,
+      filePath: file.filePath,
+      bytes: file.bytes,
+    });
+  };
+
+  const handleDropInsert = async (
+    file: DroppedPdfPayload,
+    position: "start" | "end",
+  ) => {
+    if (!pdfDocument) {
+      await handleDropReplace(file);
+      return;
+    }
+
+    await insertFromPdf({
+      fileName: file.fileName,
+      filePath: file.filePath,
+      bytes: file.bytes,
+      pageMode: "all",
+      position: position === "start" ? 0 : pdfDocument.pages.length,
+    });
   };
 
   useEffect(() => {
@@ -203,11 +241,18 @@ export default function App() {
 
       try {
         const droppedFile = await window.pdfDesktop.readPdf(filePath);
-        await openDocument({
+        const nextFile = {
           fileName: droppedFile.fileName,
           filePath: droppedFile.filePath,
           bytes: droppedFile.buffer,
-        });
+        };
+
+        if (pdfDocument) {
+          setDroppedPdf(nextFile);
+          return;
+        }
+
+        await handleDropReplace(nextFile);
       } catch (error) {
         setStatus({
           kind: "error",
@@ -256,6 +301,10 @@ export default function App() {
         event.preventDefault();
         void handleSave();
       }
+      if (event.key === "Escape" && droppedPdf) {
+        event.preventDefault();
+        setDroppedPdf(null);
+      }
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         deleteSelectedPages();
@@ -280,7 +329,8 @@ export default function App() {
   }, [
     deleteSelectedPages,
     exportSelection,
-    openDocument,
+    handleDropReplace,
+    pdfDocument,
     redo,
     saveCurrentPdf,
     setDraggingFile,
@@ -361,7 +411,14 @@ export default function App() {
         onRotateLeft={() => rotateSelectedPages(-90)}
         onRotateRight={() => rotateSelectedPages(90)}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
-        onShowInsert={() => setShowInsertModal(true)}
+        onShowAddPdf={() => {
+          setInsertModalMode("all");
+          setShowInsertModal(true);
+        }}
+        onShowInsert={() => {
+          setInsertModalMode("range");
+          setShowInsertModal(true);
+        }}
       />
 
       <div className="workspace-shell">
@@ -378,8 +435,14 @@ export default function App() {
           {isDraggingFile ? (
             <div className="drop-overlay">
               <div className="drop-card">
-                <p className="eyebrow">Drop to open</p>
-                <h3>Import a PDF into the workspace</h3>
+                <p className="eyebrow">
+                  {pdfDocument ? "Drop to merge or replace" : "Drop to open"}
+                </p>
+                <h3>
+                  {pdfDocument
+                    ? "Choose whether to replace the current PDF or add the dropped file to the beginning or end"
+                    : "Import a PDF into the workspace"}
+                </h3>
               </div>
             </div>
           ) : null}
@@ -390,9 +453,41 @@ export default function App() {
 
       <InsertPagesModal
         open={showInsertModal}
+        mode={insertModalMode}
         maxPosition={pdfDocument?.pages.length ?? 0}
         onClose={() => setShowInsertModal(false)}
         onInsert={insertFromPdf}
+      />
+
+      <DropImportModal
+        open={Boolean(droppedPdf)}
+        fileName={droppedPdf?.fileName ?? "dropped PDF"}
+        onCancel={() => setDroppedPdf(null)}
+        onReplace={() => {
+          if (!droppedPdf) {
+            return;
+          }
+
+          void handleDropReplace(droppedPdf).finally(() => setDroppedPdf(null));
+        }}
+        onAddToBeginning={() => {
+          if (!droppedPdf) {
+            return;
+          }
+
+          void handleDropInsert(droppedPdf, "start").finally(() =>
+            setDroppedPdf(null),
+          );
+        }}
+        onAddToEnd={() => {
+          if (!droppedPdf) {
+            return;
+          }
+
+          void handleDropInsert(droppedPdf, "end").finally(() =>
+            setDroppedPdf(null),
+          );
+        }}
       />
 
       {fullPreviewPageId && previewSrc ? (

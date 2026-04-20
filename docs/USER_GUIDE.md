@@ -11,6 +11,7 @@ PDF Util is a desktop workspace for page-level PDF editing. It is optimized for 
 - Rotate selected pages left or right
 - Delete selected pages
 - Extract selected pages into a new PDF
+- Add all pages from another PDF to the beginning or end of the current document
 - Insert pages from another PDF at a chosen position
 - Preview a page at a larger size
 - Save the current page arrangement as a new PDF
@@ -24,6 +25,12 @@ Use one of these entry points:
 2. Drop a `.pdf` file anywhere in the window.
 
 When a document loads successfully, the thumbnail grid becomes the main editing surface.
+
+If a document is already open and you drop another PDF, the app asks whether to:
+
+- replace the current PDF
+- add the dropped PDF to the beginning
+- add the dropped PDF to the end
 
 ## Selecting Pages
 
@@ -46,6 +53,15 @@ Important note:
 ## Rotating Pages
 
 Select one or more pages, then use `Rotate Left` or `Rotate Right` in the toolbar. Rotation is tracked in the working model and will be applied to the exported PDF.
+
+## Adding Another PDF
+
+Use `Add PDF` in the toolbar to:
+
+1. Choose whether the imported PDF should go at the beginning or end.
+2. Choose the source PDF.
+
+Every page from the selected PDF is added to the current working document in one step.
 
 ## Inserting Pages From Another PDF
 

@@ -39,13 +39,21 @@ export const parsePageRange = (value: string, maxPages: number): InsertPageRange
     return { start, end };
 };
 
+const formatKeywords = (value: ReturnType<PDFDocument['getKeywords']>) => {
+    if (Array.isArray(value)) {
+        return value.join(', ');
+    }
+
+    return typeof value === 'string' ? value : '';
+};
+
 const readMetadata = async (pdfDoc: PDFDocument): Promise<PdfMetadata> => ({
     title: pdfDoc.getTitle() ?? '',
     author: pdfDoc.getAuthor() ?? '',
     creator: pdfDoc.getCreator() ?? '',
     producer: pdfDoc.getProducer() ?? '',
     subject: pdfDoc.getSubject() ?? '',
-    keywords: (pdfDoc.getKeywords() ?? []).join(', '),
+    keywords: formatKeywords(pdfDoc.getKeywords()),
     pageCount: pdfDoc.getPageCount()
 });
 
